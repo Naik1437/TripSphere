@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {isStripeTestKey} from '../services/api/stripe-key.mjs';
+test('official secret, restricted and claimable test key types are accepted; live/empty are rejected',()=>{for(const prefix of ['sk','rk','rkcs']){assert.equal(isStripeTestKey(prefix+'_test_fixture'),true);assert.equal(isStripeTestKey(prefix+'_live_fixture'),false);}for(const key of ['',undefined,'pk_test_fixture','sk_test_','sk_test_bad value'])assert.equal(isStripeTestKey(key),false);});
