@@ -80,7 +80,7 @@ jobs:
         if: failure()
         run: cat /tmp/api.log /tmp/worker.log /tmp/python.log /tmp/web.log 2>/dev/null || true
       - name: Preserve sanitized ephemeral test evidence
-        if: always()
+        if: always() && vars.ZERO_COST_ARTIFACTS_CONFIRMED == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: runtime-evidence-${{ github.sha }}
