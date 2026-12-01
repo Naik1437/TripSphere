@@ -9,6 +9,7 @@ services:
     restart: unless-stopped
     environment:
       COOKIE_SECURE: 'true'
+      WEB_ORIGIN: https://${PUBLIC_HOSTNAME:?Verified free hostname required}
   postgres:
     restart: unless-stopped
   redis:

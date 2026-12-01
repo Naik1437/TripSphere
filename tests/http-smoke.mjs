@@ -1,0 +1,2 @@
+import request from 'supertest';import {test} from 'node:test';
+test('Supertest live API health, documentation and forbidden access',async()=>{const api=request(process.env.API_URL||'http://127.0.0.1:4111');await api.get('/health/ready').expect(200).expect('Content-Type',/json/);await api.get('/openapi.json').expect(200);await api.get('/api/v1/me').expect(401);await api.post('/api/v1/auth/login').send({email:'invalid',password:'x'}).expect(400);});

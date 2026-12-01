@@ -80,6 +80,7 @@ services:
     ports: ["127.0.0.1:3111:3111"]
     environment:
       API_URL: http://api:4111
+      WEB_ORIGIN: ${WEB_ORIGIN:?Configure trusted public origin}
       COOKIE_SECURE: 'false'
     mem_limit: 256m
     healthcheck:

@@ -1,8 +1,9 @@
 ﻿import {NextRequest,NextResponse} from 'next/server';
 export const runtime='nodejs';
+import {trustedMutation} from '../../../../lib/origin';
 async function proxy(request:NextRequest,context:{params:Promise<{path:string[]}>}){
  const {path}=await context.params;const route=path.join('/');
- if(request.method!=='GET'&&request.headers.get('origin')!==new URL(request.url).origin){console.warn(JSON.stringify({event:'origin_rejected',origin:request.headers.get('origin'),requestOrigin:new URL(request.url).origin,host:request.headers.get('host'),forwardedHost:request.headers.get('x-forwarded-host')}));return NextResponse.json({error:'Invalid origin'},{status:403});}
+ if(request.method!=='GET'&&!trustedMutation(request.headers.get('origin'),request.headers.get('host'),process.env.WEB_ORIGIN)){console.warn(JSON.stringify({event:'origin_rejected',origin:request.headers.get('origin'),trustedOrigin:process.env.WEB_ORIGIN,host:request.headers.get('host')}));return NextResponse.json({error:'Invalid origin: use the configured application address.'},{status:403});}
  const target=(process.env.API_URL||'http://localhost:4111')+'/api/v1/'+path.map(encodeURIComponent).join('/')+request.nextUrl.search;
  const headers:Record<string,string>={'Content-Type':'application/json'};
  const access=request.cookies.get('ts_access')?.value;if(access)headers.Authorization='Bearer '+access;

@@ -1,5 +1,9 @@
 name: Runtime verification
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -60,18 +64,29 @@ jobs:
       - run: pip install -r services/python/requirements.txt
       - run: npm --prefix apps/web ci
       - run: npm --prefix apps/web run typecheck
+      - run: node --test apps/web/tests/origin.test.mjs
+      - run: npm --prefix apps/web exec -- vitest run --config vitest.config.ts
       - run: npm --prefix apps/web run build
       - run: npm --prefix apps/web exec -- playwright install --with-deps chromium
       - name: Start isolated services
         run: |
           python -m uvicorn services.python.main:app --host 127.0.0.1 --port 8111 > /tmp/python.log 2>&1 &
           node services/api/server.mjs > /tmp/api.log 2>&1 &
+          echo $! > /tmp/api.pid
           node services/api/worker.mjs > /tmp/worker.log 2>&1 &
           npm --prefix apps/web start > /tmp/web.log 2>&1 &
           for attempt in $(seq 1 40); do if curl -sf http://127.0.0.1:3111/health/ready && curl -sf http://127.0.0.1:4111/health/ready; then exit 0; fi; sleep 2; done
           exit 1
       - run: node --test tests/runtime.mjs
       - run: node scripts/login-diagnostic.mjs
+      - run: node --test tests/http-smoke.mjs
+      - name: Isolate browser login throttle window
+        run: |
+          kill "$(cat /tmp/api.pid)"
+          node services/api/server.mjs >> /tmp/api.log 2>&1 &
+          echo $! > /tmp/api.pid
+          for attempt in $(seq 1 20); do curl -sf http://127.0.0.1:4111/health/ready && exit 0; sleep 1; done
+          exit 1
       - name: Swagger rendering
         run: |
           node -e "fetch('http://127.0.0.1:4111/openapi.json').then(r=>r.json()).then(x=>{if(!x.paths['/api/v1/holds'])process.exit(1)})"
