@@ -1,0 +1,74 @@
+name: Runtime verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: runtime-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: tripsphere
+          POSTGRES_USER: tripsphere
+          POSTGRES_PASSWORD: synthetic-ci-only
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tripsphere" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgresql://tripsphere:synthetic-ci-only@localhost:5432/tripsphere
+      MIGRATION_DATABASE_URL: postgresql://tripsphere:synthetic-ci-only@localhost:5432/tripsphere
+      REDIS_URL: redis://localhost:6379
+      SEED_PASSWORD: Synthetic-CI-only-password-11001
+      JWT_SECRET: Synthetic-CI-only-JWT-secret-not-for-production-11001-11001-11001-11001
+      SERVICE_SECRET: Synthetic-CI-only-internal-secret-not-for-production-11001-11001
+      WEB_ORIGIN: http://127.0.0.1:3111
+      API_URL: http://127.0.0.1:4111
+      PYTHON_URL: http://127.0.0.1:8111
+      EMAIL_MODE: capture
+      NEXT_TELEMETRY_DISABLED: 1
+      COOKIE_SECURE: false
+      E2E_BASE_URL: http://127.0.0.1:3111
+      E2E_PASSWORD: Synthetic-CI-only-password-11001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: npm ci
+      - run: node scripts/scan-secrets.mjs
+      - run: node services/api/migrate.mjs
+      - run: node services/api/migrate.mjs
+      - run: node services/api/demo.mjs && node services/api/demo.mjs
+      - run: node tests/database.mjs
+      - name: Core database regressions
+        run: |
+          node --input-type=module -e "import pg from 'pg'; const c=new pg.Client({connectionString:process.env.DATABASE_URL}); await c.connect(); await c.query('CREATE DATABASE tripsphere_test'); await c.end();"
+          TEST_DATABASE_URL=postgresql://tripsphere:synthetic-ci-only@localhost:5432/tripsphere_test node --test tests/core-db.test.mjs
+      - run: pip install -r services/python/requirements.txt
+      - run: npm --prefix apps/web ci
+      - run: npm --prefix apps/web run typecheck
+      - run: npm --prefix apps/web run build
+      - run: npm --prefix apps/web exec -- playwright install --with-deps chromium
+      - name: Start isolated services
+        run: |
+          python -m uvicorn services.python.main:app --host 127.0.0.1 --port 8111 > /tmp/python.log 2>&1 &
+          node services/api/server.mjs > /tmp/api.log 2>&1 &
+          node services/api/worker.mjs > /tmp/worker.log 2>&1 &
+          npm --prefix apps/web start > /tmp/web.log 2>&1 &
+          for attempt in $(seq 1 40); do if curl -sf http://127.0.0.1:3111/health/ready && curl -sf http://127.0.0.1:4111/health/ready; then exit 0; fi; sleep 2; done
+          exit 1
+      - run: node --test tests/runtime.mjs
+      - run: npm --prefix apps/web run test:e2e
+      - name: Runtime diagnostics
+        if: failure()
+        run: cat /tmp/api.log /tmp/worker.log /tmp/python.log /tmp/web.log 2>/dev/null || true

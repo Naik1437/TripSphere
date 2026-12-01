@@ -1,0 +1,98 @@
+name: tripsphere
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tripsphere
+      POSTGRES_USER: tripsphere
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure password}
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tripsphere -d tripsphere"]
+      interval: 10s
+      retries: 10
+    mem_limit: 256m
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: ["redis_data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+    mem_limit: 96m
+  api:
+    build: .
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Configure runtime URL}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?Configure secret}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3111}
+      SERVICE_SECRET: ${SERVICE_SECRET:?Configure internal secret}
+      PYTHON_URL: http://python:8111
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      GEOCODING_ENABLED: ${GEOCODING_ENABLED:-false}
+      EMAIL_MODE: ${EMAIL_MODE:-disabled}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_TEST_RECIPIENT: ${EMAIL_TEST_RECIPIENT:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+    ports: ["127.0.0.1:4111:4111"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4111/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      retries: 5
+  worker:
+    build: .
+    command: ["node", "services/api/worker.mjs"]
+    environment:
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: ${DATABASE_URL:?Configure runtime URL}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      EMAIL_MODE: ${EMAIL_MODE:-disabled}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_TEST_RECIPIENT: ${EMAIL_TEST_RECIPIENT:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+    depends_on:
+      redis: {condition: service_healthy}
+    mem_limit: 128m
+    restart: unless-stopped
+  python:
+    build:
+      context: .
+      dockerfile: services/python/Dockerfile
+    environment:
+      SERVICE_SECRET: ${SERVICE_SECRET:?Configure internal secret}
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8111/health/ready')"]
+      interval: 15s
+      retries: 5
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports: ["127.0.0.1:3111:3111"]
+    environment:
+      API_URL: http://api:4111
+      COOKIE_SECURE: 'false'
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3111/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      retries: 5
+  migrate:
+    profiles: [tools]
+    build: .
+    env_file: .env
+    command: ["node", "services/api/migrate.mjs"]
+    depends_on:
+      postgres: {condition: service_healthy}
+volumes:
+  postgres_data:
+  redis_data:

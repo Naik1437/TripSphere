@@ -1,0 +1,24 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.next/
+__pycache__/
+.pytest_cache/
+*.tsbuildinfo
+.venv/
+backups/
+evidence/private/
+# Confidential assessment inputs and local assessment evidence never leave this laptop.
+Project*.docx
+MASTER_EXECUTION_DIRECTIVE*.md
+ASSESSMENT_MATRIX*
+PROJECT_STATUS.md
+AGENTS.md
+CLAUDE.md
+docs/*
+!docs/public/
+test-results/
+playwright-report/
+apps/web/test-results/
+apps/web/playwright-report/
