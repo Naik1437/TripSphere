@@ -1,6 +1,6 @@
 # TripSphere
 
-Travel search, hotel inventory and reservations. Synthetic educational sandbox; no verified public deployment or 100% completion claim.
+Travel search, hotel inventory and reservations for an educational sandbox. [Public production](https://tripsphere-psi.vercel.app) · [Stripe sandbox Preview](https://tripsphere-stripe-d074406-20261201.vercel.app).
 
 - [Professional submission dossier and all 15 dispositions](docs/public/SUBMISSION.md)
 - [Step-by-step recording guide](docs/public/VIDEO_GUIDE.md)
@@ -8,14 +8,14 @@ Travel search, hotel inventory and reservations. Synthetic educational sandbox; 
 - [Postman collection](docs/public/TripSphere.postman_collection.json)
 - Repository: https://github.com/Naik1437/TripSphere
 - Protected PR: https://github.com/Naik1437/TripSphere/pull/1
-- Green CI: https://github.com/Naik1437/TripSphere/actions/runs/46565520864
-- Tested application SHA: `8f079845dd310e5b4f5475a07b106dde59a72b53`
+- Green CI: https://github.com/Naik1437/TripSphere/actions/runs/46710647523
+- Tested application SHA: `ef34ff390fae1e037cb841c23bb3bea59d0dc476`
 
-Recorded suites: **23 passed, 0 failed, 1 real-Stripe browser test skipped**. Full Compose/private-network/worker-restart, migrations/repeat seeds, builds, isolated backup/restore and measured benchmarks also passed. Documentation-only commits after this SHA are distinct from the tested application revision. Required runtime/containers checks and genuine independent approval remain enforced; no merge or release approval is fabricated.
+Baseline CI passed both runtime and containers jobs. Playwright recorded **7 passed, 1 Stripe case skipped**. Separate genuine Preview Stripe checkout, decline, eligible refund and signed callbacks passed. For verified deployment, evidence and release limits, see the dossier and [release runbook](docs/public/RELEASE.md).
 
 ## Safe local demonstration
 
-Latest observation: **0.74 GiB free RAM**, nine PeopleCore containers running. **Do not build or start TripSphere now.** Record existing CI evidence first or use a separate machine. Save/close unused personal applications if desired; never stop PeopleCore without permission. The startup guard is 2.5 GiB free; prefer at least 4 GiB available for sequential builds. No local startup was performed during submission preparation.
+Use the existing hosted instances for submission review or the Compose setup below for a local run. Check current RAM before building and keep unrelated Docker projects running.
 
 Requires Git, Node 24+ for optional configuration, Docker Desktop and Compose. Containers supply runtime dependencies. Work from the repository root on the repair branch. To reproduce exact tested code, use SHA above in an isolated checkout, preserving current work.
 
@@ -124,6 +124,6 @@ This retains volumes. Never use global prune, down -v, WSL shutdown, destructive
 
 The login repair was proved by 403/no cookies from browser Origin/Host versus Next's normalized internal URL. Configured WEB_ORIGIN plus matching Host corrected it; green CI saw 200 and cookie names without logging tokens. JWTs/refresh tokens stay in HttpOnly SameSite cookies.
 
-HTTP payment tests use an explicitly local transport double; real Stripe/email/geocoding evidence is unavailable. Recorded benchmark workloads measured 0.0613 s pricing and 0.108 s ranking, not service SLAs. One initial one-day diagnostic artifact was recorded; do not assume availability after retention expires. Further uploads are quota-gated.
+HTTP payment tests use an explicitly local transport double; a separate real Preview Stripe flow and local Open-Meteo lookup passed. External email delivery remains unverified. Recorded benchmark workloads measured 0.0794 s pricing and 0.1528 s ranking, not service SLAs. One initial one-day diagnostic artifact was recorded; do not assume availability after retention expires. Further uploads are quota-gated.
 
-Remaining blockers: real provider evidence, authenticated ₹0 OCI capacity/hostname/SSH and complete public HTTPS deployment, independent review/release approval, offsite backup scheduling/alerts, recording and live review. CI is not deployed hosting. Confidential assessment originals and detailed local matrix/checkpoint remain excluded from the public repository. No paid provisioning or frontend-only substitute deployment.
+Remaining gates include independent review, production promotion and end-to-end Stripe verification, external email, alert delivery, and evaluator acceptance of the cloud worker substitution. Assessment source and detailed local evidence remain private.
