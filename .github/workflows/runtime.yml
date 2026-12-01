@@ -65,7 +65,7 @@ jobs:
       - run: npm --prefix apps/web ci
       - run: npm --prefix apps/web run typecheck
       - run: node --test apps/web/tests/origin.test.mjs
-      - run: npm --prefix apps/web exec -- vitest run --config vitest.config.ts
+      - run: npm --prefix apps/web run test:components
       - run: npm --prefix apps/web run build
       - run: npm --prefix apps/web exec -- playwright install --with-deps chromium
       - name: Start isolated services
@@ -80,6 +80,8 @@ jobs:
       - run: node --test tests/runtime.mjs
       - run: node scripts/login-diagnostic.mjs
       - run: node --test tests/http-smoke.mjs
+      - run: node --test tests/http-core.mjs
+      - run: python tests/benchmark.py
       - name: Isolate browser login throttle window
         run: |
           kill "$(cat /tmp/api.pid)"
@@ -112,6 +114,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t tripsphere-api:ci .
-      - run: docker build -t tripsphere-python:ci -f services/python/Dockerfile .
-      - run: docker build -t tripsphere-web:ci -f apps/web/Dockerfile .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/ci-compose-env.mjs
+      - run: docker compose -p tripsphere-ci build api python web migrate
+      - run: docker compose -p tripsphere-ci up -d postgres redis
+      - run: docker compose -p tripsphere-ci run --rm migrate
+      - run: docker compose -p tripsphere-ci run --rm migrate node services/api/configure-runtime.mjs
+      - run: docker compose -p tripsphere-ci run --rm migrate node services/api/demo.mjs
+      - run: docker compose -p tripsphere-ci up -d --no-build api python worker web
+      - run: node tests/compose-runtime.mjs
+      - if: failure()
+        run: docker compose -p tripsphere-ci logs --no-color --tail 100
+      - if: always()
+        run: docker compose -p tripsphere-ci stop
