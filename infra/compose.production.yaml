@@ -4,6 +4,8 @@ services:
     restart: unless-stopped
     environment:
       WEB_ORIGIN: https://${PUBLIC_HOSTNAME:?Verified free hostname required}
+      NODE_ENV: production
+      LOCAL_PAYMENT_SIMULATION: 'false'
   web:
     ports: !reset []
     restart: unless-stopped

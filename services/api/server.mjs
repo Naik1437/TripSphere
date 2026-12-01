@@ -11,6 +11,7 @@ import {coreRouter,applyPayment,fail} from './core.mjs';
 import {verifySignature} from './domain.mjs';
 import {portals} from './portals.mjs';
 import {documentation} from './docs.mjs';
+import {localPayments} from './local-payment.mjs';
 validateEnvironment(process.env);
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:3000});
 const redis=new Redis(process.env.REDIS_URL,{maxRetriesPerRequest:1,connectTimeout:3000});
@@ -30,6 +31,7 @@ app.use('/api/v1',async(req,res,next)=>{try{const claims=jwt.verify((req.headers
 app.get('/api/v1/me',(req,res)=>res.json(req.user));
 app.use('/api/v1',coreRouter(pool));
 app.use('/api/v1',portals(pool,redis));
+app.use('/api/v1',localPayments(pool));
 app.post('/api/v1/auth/logout',async(req,res)=>{await pool.query('UPDATE sessions SET revoked_at=now() WHERE id=$1',[req.sessionId]);res.sendStatus(204);});
 app.get('/api/v1/admin/users',async(req,res)=>{if(req.user.role!=='administrator')return res.status(403).json({error:'Forbidden'});res.json((await pool.query('SELECT id,email,role FROM users ORDER BY id LIMIT 100')).rows);});
 app.get('/api/v1/reservations/:id',async(req,res)=>{if(!z.uuid().safeParse(req.params.id).success)return res.sendStatus(400);const row=(await pool.query('SELECT * FROM reservations WHERE id=$1',[req.params.id])).rows[0];if(!row)return res.sendStatus(404);const membership=(await pool.query('SELECT 1 FROM property_memberships WHERE user_id=$1 AND property_id=$2',[req.user.id,row.property_id])).rowCount>0;if(!canAccessReservation(req.user,row,membership))return res.sendStatus(404);res.json(row);});
