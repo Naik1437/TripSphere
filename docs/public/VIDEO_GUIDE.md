@@ -1,0 +1,26 @@
+# TripSphere recording guide
+
+Target 12–16 minutes. This guide is not evidence that recording has occurred. Record only synthetic accounts/data. Never show .env, passwords, tokens, payment client secrets, browser storage, CI environment dumps or real credentials. Verify the selected recording window before beginning.
+
+With constrained RAM, record GitHub's existing green run and source diagrams first. Do not start a local stack at the current 0.74 GiB free RAM. For a live segment, use the README procedure on a machine with sufficient headroom; never stop PeopleCore without permission. If unavailable, identify the segment as pending and show its actual CI test log rather than pretending a live application exists.
+
+| Step | Assessments | Record / say |
+|---|---|---|
+| 1 · 0:00–0:45 | A10, A11 | Open repository, PR #1 and tested SHA 8f07984. Show the green runtime/containers run and required review gate. Say the PR is unmerged and no independent GitHub approval/deployment is claimed. |
+| 2 · 0:45–1:30 | A03, A09 | Show architecture/ER diagram and six Compose services. Explain Express ownership, PostgreSQL truth, Python computation and Redis/BullMQ dispatch. |
+| 3 · 1:30–3:00 | A01, A02 | Privately sign in as traveler, then begin recording the signed-in view. Search Udaipur with dates in the seeded window and two guests. Change budget/sort, open property/map, compare room categories, request a full quote and inspect tax/cancellation terms. |
+| 4 · 3:00–4:00 | A02, A07, A08 | Enter synthetic guest names and create a hold. Show pending state/reference. If Stripe is unavailable, show its honest unavailable message; do not simulate success. If genuinely configured, use only Stripe test values and wait for server CONFIRMED status. Never show client secrets or real cards. |
+| 5 · 4:00–4:45 | A01, A02, A07 | Open My trips, refresh persisted itinerary, inspect refunds, confirm cancellation and distinguish REFUND_PENDING from success. Show actual state after refresh. |
+| 6 · 4:45–5:45 | A01, A04 | Sign in privately as property manager. Show assigned inventory, save a night/rate, refresh and verify persistence. Show the actual CI isolation test denying another property's write and admin-user access. |
+| 7 · 5:45–6:30 | A01, A04, A08 | Sign in privately as support. Look up the fixed synthetic cancelled reference 77777777-7777-4777-8777-777777777778. Explain property scope. Show provider reconciliation as unavailable if keys are missing, not successful. |
+| 8 · 6:30–7:15 | A01, A08 | Sign in privately as administrator. Show actual user directory, integration readiness, notification/job states. Explicitly label hotel inventory MOCK and any email capture MOCK_CAPTURED. Retry only an isolated failed synthetic job when appropriate. |
+| 9 · 7:15–8:15 | A03, A07, A12 | In green CI logs show overlapping concurrent contenders, adjacent dates, expired-hold release, duplicate callback and cancellation rollback tests. Explain room-row locks, half-open date exclusion, transaction rollback and idempotency. |
+| 10 · 8:15–9:00 | A05, A06 | Show Decimal rule tests and benchmark output: measured pricing/ranking workloads, exact rounding and deterministic ranking assumptions. Identify two-decimal currency and local-midnight policy limitations. |
+| 11 · 9:00–9:45 | A04 | Explain scrypt, issuer/audience/algorithm/expiry, DB revocation, refresh rotation, HttpOnly cookies and configured Origin+Host validation. Show rejected-origin and logout tests without exposing tokens. |
+| 12 · 9:45–10:30 | A13 | Open http://localhost:4111/docs only if the local app is running; expand search/hold/cancel contracts and show spec loading. Open Postman collection with secret variables blank. Otherwise show the passed Swagger browser test. |
+| 13 · 10:30–11:15 | A09, A11 | Show full Compose CI startup, no published PostgreSQL/Redis ports, worker restart recovery and passed builds. Explain standard public GitHub CI is verification infrastructure, not the deployed application. |
+| 14 · 11:15–12:15 | A15 | Show the five controlled drills table: double booking, stale inventory, payment mismatch, cancellation failure and provider outage. For each, point to causal condition, protection and actual regression result. Do not call these historic production incidents. |
+| 15 · 12:15–13:00 | A03, A14 | Show isolated backup/restore result and production Caddy/private-network configuration. State no public deployment is verified; OCI capacity/access, HTTPS/cloud operations, offsite schedule and alerts remain blocked. |
+| 16 · 13:00–14:00 | A01–A15 | Review the all-15 disposition table, 23 passed/0 failed/1 skipped count, repository/PR/CI links and tested SHA. Identify missing real-provider evidence, independent approvals, deployment and live-review obligations. End with truthful readiness, not 100% completion. |
+
+After recording: review every frame for secrets, remove sensitive frames, confirm audio/readability, and save the recording privately or to the evaluator-approved destination. Record its actual filename/link and date in the local checkpoint only after it exists. Do not publish confidential assessment documents or unredacted traces. Be ready to trace one request browser→Express→Python/PostgreSQL→browser and make a small requested change during the live review.
