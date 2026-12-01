@@ -4,6 +4,7 @@
     "web": {
       "root": "apps/web",
       "framework": "nextjs",
+      "functions": {"app/api/cloud-queue/route.ts": {"experimentalTriggers": [{"type": "queue/v2beta", "topic": "tripsphere-outbox"}]}},
       "bindings": [{"type": "service", "service": "api", "format": "url", "env": "API_URL"}]
     },
     "api": {

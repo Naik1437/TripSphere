@@ -13,6 +13,7 @@
     "@stripe/stripe-js": "10.4.0",
     "@tailwindcss/postcss": "4.1.17",
     "@tanstack/react-query": "5.90.10",
+    "@vercel/queue": "0.11.1",
     "next": "16.4.5",
     "react": "19.2.1",
     "react-dom": "19.2.1",
