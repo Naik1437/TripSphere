@@ -69,6 +69,7 @@ jobs:
       - run: npm --prefix apps/web run build
       - run: npm --prefix apps/web exec -- playwright install --with-deps chromium
       - name: Start isolated services
+        id: start_services
         run: |
           python -m uvicorn services.python.main:app --host 127.0.0.1 --port 8111 > /tmp/python.log 2>&1 &
           node services/api/server.mjs > /tmp/api.log 2>&1 &
@@ -83,6 +84,7 @@ jobs:
       - run: node --test tests/http-core.mjs
       - run: python tests/benchmark.py
       - name: Isolate browser login throttle window
+        if: '!cancelled() && steps.start_services.outcome == ''success'''
         run: |
           kill "$(cat /tmp/api.pid)"
           node services/api/server.mjs >> /tmp/api.log 2>&1 &
@@ -90,9 +92,11 @@ jobs:
           for attempt in $(seq 1 20); do curl -sf http://127.0.0.1:4111/health/ready && exit 0; sleep 1; done
           exit 1
       - name: Swagger rendering
+        if: '!cancelled() && steps.start_services.outcome == ''success'''
         run: |
           node -e "fetch('http://127.0.0.1:4111/openapi.json').then(r=>r.json()).then(x=>{if(!x.paths['/api/v1/holds'])process.exit(1)})"
       - run: npm --prefix apps/web run test:e2e
+        if: '!cancelled() && steps.start_services.outcome == ''success'''
       - name: Runtime diagnostics
         if: failure()
         run: cat /tmp/api.log /tmp/worker.log /tmp/python.log /tmp/web.log 2>/dev/null || true
@@ -118,7 +122,7 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/ci-compose-env.mjs
-      - run: docker compose -p tripsphere-ci build api python web migrate
+      - run: docker compose -p tripsphere-ci build api python web migrate worker
       - run: docker compose -p tripsphere-ci up -d postgres redis
       - run: docker compose -p tripsphere-ci run --rm migrate
       - run: docker compose -p tripsphere-ci run --rm migrate node services/api/configure-runtime.mjs
