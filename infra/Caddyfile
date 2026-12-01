@@ -1,0 +1,8 @@
+{$PUBLIC_HOSTNAME} {
+ encode gzip
+ handle /api/v1/* { reverse_proxy api:4111 }
+ handle /health/* { reverse_proxy api:4111 }
+ handle /docs* { reverse_proxy api:4111 }
+ handle /openapi.json { reverse_proxy api:4111 }
+ handle { reverse_proxy web:3111 }
+}

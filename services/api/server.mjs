@@ -10,6 +10,7 @@ import {validateEnvironment,verifyPassword,digest,canAccessReservation} from './
 import {coreRouter,applyPayment,fail} from './core.mjs';
 import {verifySignature} from './domain.mjs';
 import {portals} from './portals.mjs';
+import {documentation} from './docs.mjs';
 validateEnvironment(process.env);
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:3000});
 const redis=new Redis(process.env.REDIS_URL,{maxRetriesPerRequest:1,connectTimeout:3000});
@@ -17,6 +18,7 @@ redis.on('error',()=>{});
 const app=express();app.disable('x-powered-by');app.use(helmet());app.use(express.json({limit:'32kb',verify:(req,res,buffer)=>{req.rawBody=buffer;}}));
 app.use((req,res,next)=>{req.requestId=randomUUID();res.set('X-Request-ID',req.requestId);if(req.method!=='GET'&&req.headers.origin&&req.headers.origin!==process.env.WEB_ORIGIN)return res.status(403).json({error:'Forbidden origin'});next();});
 app.get('/health/live',(req,res)=>res.json({status:'alive'}));
+app.use(documentation());
 app.get('/health/ready',async(req,res)=>{try{await pool.query('SELECT 1');await redis.ping();res.json({status:'ready'});}catch{res.status(503).json({status:'unavailable'});}});
 const loginSchema=z.object({email:z.email().max(254),password:z.string().min(12).max(128)});
 const refreshSchema=z.object({refreshToken:z.string().regex(/^[a-f0-9]{96}$/)});
