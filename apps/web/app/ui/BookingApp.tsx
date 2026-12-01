@@ -11,7 +11,7 @@ function ErrorText({error}:{error:Error|null}){return error?<p className="error"
 export default function BookingApp(){
  const client=useQueryClient();const [tab,setTab]=useState('explore');const [stay,setStay]=useState<Stay>(dates);const [search,setSearch]=useState<Stay|null>(null);const [selected,setSelected]=useState<string|null>(null);const [budget,setBudget]=useState('');const [sort,setSort]=useState('recommended');const [formError,setFormError]=useState('');
  const me=useQuery({queryKey:['me'],queryFn:()=>api<User>('/me'),retry:false});
- const login=useMutation({mutationFn:(data:{email:string;password:string})=>api('/auth/login',json(data)),onSuccess:()=>{client.removeQueries({predicate:q=>q.queryKey[0]!=='me'});void me.refetch();}});
+ const login=useMutation({mutationFn:(data:{email:string;password:string})=>api('/auth/login',json(data)),onSuccess:async()=>{await client.cancelQueries({queryKey:['me']});client.removeQueries({predicate:q=>q.queryKey[0]!=='me'});const identity=await api<User>('/me');client.setQueryData(['me'],identity);}});
  const logout=useMutation({mutationFn:()=>api('/auth/logout',json({})),onSuccess:()=>{client.removeQueries({predicate:q=>q.queryKey[0]!=='me'});setSelected(null);setSearch(null);setTab('explore');client.setQueryData(['me'],null);void me.refetch();}});
  const refresh=useMutation({mutationFn:()=>api('/auth/refresh',json({})),onSuccess:()=>{void client.invalidateQueries();}});
  const results=useQuery({queryKey:['search',search],queryFn:()=>api<{properties:Property[]}>('/properties?'+new URLSearchParams(Object.entries(search!).map(([k,v])=>[k,String(v)]))),enabled:!!search&&!!me.data});

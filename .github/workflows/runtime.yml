@@ -82,6 +82,7 @@ jobs:
       - run: node scripts/login-diagnostic.mjs
       - run: node --test tests/http-smoke.mjs
       - run: node --test tests/http-core.mjs
+      - run: node --test tests/notification-runtime.mjs
       - run: python tests/benchmark.py
       - name: Isolate browser login throttle window
         if: '!cancelled() && steps.start_services.outcome == ''success'''
