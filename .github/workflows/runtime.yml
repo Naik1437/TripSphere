@@ -78,3 +78,11 @@ jobs:
       - name: Runtime diagnostics
         if: failure()
         run: cat /tmp/api.log /tmp/worker.log /tmp/python.log /tmp/web.log 2>/dev/null || true
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t tripsphere-api:ci .
+      - run: docker build -t tripsphere-python:ci -f services/python/Dockerfile .
+      - run: docker build -t tripsphere-web:ci -f apps/web/Dockerfile .

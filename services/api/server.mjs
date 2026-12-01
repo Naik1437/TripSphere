@@ -31,7 +31,7 @@ app.get('/api/v1/me',(req,res)=>res.json(req.user));
 app.use('/api/v1',coreRouter(pool));
 app.use('/api/v1',portals(pool,redis));
 app.post('/api/v1/auth/logout',async(req,res)=>{await pool.query('UPDATE sessions SET revoked_at=now() WHERE id=$1',[req.sessionId]);res.sendStatus(204);});
-app.get('/api/v1/admin/users',async(req,res)=>{if(req.user.role!=='administrator')return res.sendStatus(403);res.json((await pool.query('SELECT id,email,role FROM users ORDER BY id LIMIT 100')).rows);});
+app.get('/api/v1/admin/users',async(req,res)=>{if(req.user.role!=='administrator')return res.status(403).json({error:'Forbidden'});res.json((await pool.query('SELECT id,email,role FROM users ORDER BY id LIMIT 100')).rows);});
 app.get('/api/v1/reservations/:id',async(req,res)=>{if(!z.uuid().safeParse(req.params.id).success)return res.sendStatus(400);const row=(await pool.query('SELECT * FROM reservations WHERE id=$1',[req.params.id])).rows[0];if(!row)return res.sendStatus(404);const membership=(await pool.query('SELECT 1 FROM property_memberships WHERE user_id=$1 AND property_id=$2',[req.user.id,row.property_id])).rowCount>0;if(!canAccessReservation(req.user,row,membership))return res.sendStatus(404);res.json(row);});
 app.use((err,req,res,next)=>{const status=err instanceof z.ZodError?400:err.code==='23P01'?409:err.status||500;console.error(JSON.stringify({requestId:req.requestId,error:'request_failed',status}));res.status(status).json({error:status<500?err instanceof z.ZodError?'Invalid input':err.message:'Internal error',requestId:req.requestId});});
 const server=app.listen(4111,'0.0.0.0');
