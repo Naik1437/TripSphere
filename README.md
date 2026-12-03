@@ -1,16 +1,32 @@
-﻿# TripSphere
+# TripSphere
 
-Foundation only. See PROJECT_STATUS.md for actual verification and blockers. No cloud resources are provisioned. Existing projects are never stopped or modified.
+Educational travel and hotel reservation platform using synthetic accounts, properties and bookings. The application includes four role-specific workspaces, live inventory and pricing, reservation holds, cancellation/refund state, a background worker, and sandbox integration boundaries.
 
-Requires Node 24+, npm, Python 3.11+ and Docker Compose. Copy `.env.example` to `.env` privately, replace every placeholder with independent random secrets. JWT_SECRET and SERVICE_SECRET require 64 random characters. Never publish `.env`. Synthetic accounts use `traveler@example.test`, `property_manager@example.test`, `booking_support@example.test`, `administrator@example.test` and your private SEED_PASSWORD. Do not reuse a real password.
+## Architecture
 
-Run `./project.ps1 setup` for lockfile installation, `test` for lightweight tests. With adequate RAM only, build images sequentially using `docker compose -p tripsphere build api python web`, start PostgreSQL/Redis, run `./project.ps1 migrate`, then `./project.ps1 seed`. Run seed twice to verify repeatability. Start the remaining services via `./project.ps1 start`; the script refuses when free RAM is below 2.5 GiB. No stack has been started during foundation development.
+- Next.js / TypeScript frontend on port 3111 with a same-origin backend proxy and HttpOnly session cookies.
+- Express API on port 4111; PostgreSQL is authoritative for booking and allocation state.
+- FastAPI pricing service, Redis-backed worker coordination, and durable database outbox processing.
+- Role authorization for travelers, property managers, booking support and administrators; inventory allocation protected by a PostgreSQL exclusion constraint.
 
-API: `POST /api/v1/auth/login` accepts email/password; returns ten-minute HS256 JWT and random refresh token. `POST /api/v1/auth/refresh` rotates refresh tokens; replay revokes user sessions. `POST /api/v1/auth/logout` requires Bearer JWT and revokes its session. Keep tokens in memory/secure client storage appropriate to the eventual UI; do not put refresh tokens in browser localStorage. JWT checks include issuer, audience, algorithm and live DB session revocation. `GET /api/v1/me`, admin user list and ownership-filtered reservation lookup establish the access boundary. This foundation does not yet expose booking mutations.
+## Run locally
 
-The unexecuted PostgreSQL migration defines an exclusion constraint intended to prevent active allocations for the same room on overlapping half-open dates. Full transaction workflows, expiry, payment integrations, outbox recovery and pricing/ranking rules remain later work. The Python base quote endpoint is explicitly a bounded foundation calculation, not the completed pricing engine.
+Requires Node 24+, npm, Python 3.11+ and Docker Compose. Copy `.env.example` to `.env` privately; replace placeholders with distinct random secrets and use synthetic data only. JWT_SECRET and SERVICE_SECRET require 64 random characters. Configure the local origin consistently; use secure cookies for HTTPS.
 
-`docker compose stop` preserves volumes. Never use `down -v` or global Docker prune. The separate tripsphere_app runtime role is configured by project.ps1 migrate using APP_DB_PASSWORD; MIGRATION_DATABASE_URL uses the owner account. These grants remain runtime-unverified. Compose is local-only. PostgreSQL, Redis and Python have no host-published ports. No production deployment is authorized without verified ₹0 account capacity, HTTPS and independent approval evidence.
+Run `./project.ps1 setup` in PowerShell. With sufficient RAM, use `./project.ps1 migrate`, `./project.ps1 seed`, and `./project.ps1 start` according to the script's prerequisites. The script only controls TripSphere and refuses startup when available RAM is insufficient. The web application is at http://localhost:3111 and Swagger at http://localhost:4111/docs.
 
-GitHub workflow is prepared but cannot be claimed executed without a remote/run URL. Standard public-repository Linux CI only after public-publishing checks; do not run paid/private CI without confirmed quotas. Backup/restore/deploy automation intentionally fails closed pending safe targets and capacity. All native command failures must propagate.
+Demo accounts: traveler@example.test, property_manager@example.test, booking_support@example.test, administrator@example.test. Use the private synthetic SEED_PASSWORD configured during seeding. No real card details or production data.
 
+## Verification
+
+[GitHub Actions — Runtime verification](https://github.com/Naik1437/TripSphere/actions/workflows/runtime.yml) records actual results for migrations, repeatable demo seeding, database/backup regressions, API authentication and worker behavior, frontend build, Swagger, browser flows and container builds. Check the latest run rather than inferring completion from configuration.
+
+Run lightweight tests with `npm test` and `npm --prefix apps/web test`, and frontend type checking with `npm --prefix apps/web run typecheck`. Browser tests require the isolated seeded runtime and E2E environment described in the workflow. Stripe browser verification requires explicit test-mode credentials and signed callback configuration; it is skipped without them.
+
+## Documentation and limitations
+
+- [Operations, backup/restore and incident drills](docs/public/OPERATIONS.md)
+- [Postman collection](docs/public/TripSphere.postman_collection.json)
+- OpenAPI JSON at `/openapi.json`; Swagger UI at `/docs`.
+
+The standard local stack and public CI are verification environments, not public application hosting. External payment, email and geocoding behavior depends on configured sandbox providers. Production deployment, off-host backup scheduling and independent release approval are not claimed verified. Keep environment files, private assessment material and backups out of GitHub; use `docker compose stop` to preserve local volumes.

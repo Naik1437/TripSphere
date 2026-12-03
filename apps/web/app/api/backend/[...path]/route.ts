@@ -1,8 +1,12 @@
-﻿import {NextRequest,NextResponse} from 'next/server';
+import {NextRequest,NextResponse} from 'next/server';
 export const runtime='nodejs';
 async function proxy(request:NextRequest,context:{params:Promise<{path:string[]}>}){
  const {path}=await context.params;const route=path.join('/');
- if(request.method!=='GET'&&request.headers.get('origin')!==new URL(request.url).origin)return NextResponse.json({error:'Invalid origin'},{status:403});
+ // Next's internal URL may use the bind hostname (e.g. localhost), not the browser's host.
+ // Host is supplied by the HTTP server; never accept a client-supplied forwarded host as a fallback.
+ const host=request.headers.get('host');
+ const expectedOrigin=host?`${request.nextUrl.protocol}//${host}`:null;
+ if(request.method!=='GET'&&(!expectedOrigin||request.headers.get('origin')!==expectedOrigin))return NextResponse.json({error:'Invalid origin'},{status:403});
  const target=(process.env.API_URL||'http://localhost:4111')+'/api/v1/'+path.map(encodeURIComponent).join('/')+request.nextUrl.search;
  const headers:Record<string,string>={'Content-Type':'application/json'};
  const access=request.cookies.get('ts_access')?.value;if(access)headers.Authorization='Bearer '+access;

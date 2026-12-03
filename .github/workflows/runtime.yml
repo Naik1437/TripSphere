@@ -66,6 +66,7 @@ jobs:
         run: |
           python -m uvicorn services.python.main:app --host 127.0.0.1 --port 8111 > /tmp/python.log 2>&1 &
           node services/api/server.mjs > /tmp/api.log 2>&1 &
+          echo $! > /tmp/tripsphere-ci-api.pid
           node services/api/worker.mjs > /tmp/worker.log 2>&1 &
           npm --prefix apps/web start > /tmp/web.log 2>&1 &
           for attempt in $(seq 1 40); do if curl -sf http://127.0.0.1:3111/health/ready && curl -sf http://127.0.0.1:4111/health/ready; then exit 0; fi; sleep 2; done
@@ -74,6 +75,21 @@ jobs:
       - name: Swagger rendering
         run: |
           node -e "fetch('http://127.0.0.1:4111/openapi.json').then(r=>r.json()).then(x=>{if(!x.paths['/api/v1/holds'])process.exit(1)})"
+      - name: Isolate browser login rate-limit state from API tests
+        # Both suites exercise authentication. Use a fresh API process, not a weaker production limit.
+        run: |
+          kill "$(cat /tmp/tripsphere-ci-api.pid)"
+          for attempt in $(seq 1 30); do
+            if ! curl -sf http://127.0.0.1:4111/health/ready >/dev/null; then break; fi
+            sleep 1
+          done
+          node services/api/server.mjs >> /tmp/api.log 2>&1 &
+          echo $! > /tmp/tripsphere-ci-api.pid
+          for attempt in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4111/health/ready >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
       - run: npm --prefix apps/web run test:e2e
       - name: Runtime diagnostics
         if: failure()
