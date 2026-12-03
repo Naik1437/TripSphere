@@ -4,11 +4,14 @@ services:
     restart: unless-stopped
     environment:
       WEB_ORIGIN: https://${PUBLIC_HOSTNAME:?Verified free hostname required}
+      NODE_ENV: production
+      LOCAL_PAYMENT_SIMULATION: 'false'
   web:
     ports: !reset []
     restart: unless-stopped
     environment:
       COOKIE_SECURE: 'true'
+      WEB_ORIGIN: https://${PUBLIC_HOSTNAME:?Verified free hostname required}
   postgres:
     restart: unless-stopped
   redis:

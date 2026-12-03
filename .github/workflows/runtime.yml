@@ -1,5 +1,9 @@
 name: Runtime verification
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -60,29 +64,74 @@ jobs:
       - run: pip install -r services/python/requirements.txt
       - run: npm --prefix apps/web ci
       - run: npm --prefix apps/web run typecheck
+      - run: node --test apps/web/tests/origin.test.mjs
+      - run: npm --prefix apps/web run test:components
       - run: npm --prefix apps/web run build
       - run: npm --prefix apps/web exec -- playwright install --with-deps chromium
       - name: Start isolated services
+        id: start_services
         run: |
           python -m uvicorn services.python.main:app --host 127.0.0.1 --port 8111 > /tmp/python.log 2>&1 &
           node services/api/server.mjs > /tmp/api.log 2>&1 &
+          echo $! > /tmp/api.pid
           node services/api/worker.mjs > /tmp/worker.log 2>&1 &
           npm --prefix apps/web start > /tmp/web.log 2>&1 &
           for attempt in $(seq 1 40); do if curl -sf http://127.0.0.1:3111/health/ready && curl -sf http://127.0.0.1:4111/health/ready; then exit 0; fi; sleep 2; done
           exit 1
       - run: node --test tests/runtime.mjs
+      - run: node scripts/login-diagnostic.mjs
+      - run: node --test tests/http-smoke.mjs
+      - run: node --test tests/http-core.mjs
+      - run: node --test tests/local-payment.test.mjs tests/local-payment-runtime.mjs
+      - run: node --test tests/notification-runtime.mjs
+      - run: python tests/benchmark.py
+      - name: Isolate browser login throttle window
+        if: '!cancelled() && steps.start_services.outcome == ''success'''
+        run: |
+          kill "$(cat /tmp/api.pid)"
+          node services/api/server.mjs >> /tmp/api.log 2>&1 &
+          echo $! > /tmp/api.pid
+          for attempt in $(seq 1 20); do curl -sf http://127.0.0.1:4111/health/ready && exit 0; sleep 1; done
+          exit 1
       - name: Swagger rendering
+        if: '!cancelled() && steps.start_services.outcome == ''success'''
         run: |
           node -e "fetch('http://127.0.0.1:4111/openapi.json').then(r=>r.json()).then(x=>{if(!x.paths['/api/v1/holds'])process.exit(1)})"
       - run: npm --prefix apps/web run test:e2e
+        if: '!cancelled() && steps.start_services.outcome == ''success'''
       - name: Runtime diagnostics
         if: failure()
         run: cat /tmp/api.log /tmp/worker.log /tmp/python.log /tmp/web.log 2>/dev/null || true
+      - name: Preserve sanitized ephemeral test evidence
+        if: always() && vars.ZERO_COST_ARTIFACTS_CONFIRMED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-evidence-${{ github.sha }}
+          retention-days: 1
+          compression-level: 9
+          path: |
+            apps/web/test-results/
+            /tmp/api.log
+            /tmp/web.log
+            /tmp/python.log
+            /tmp/worker.log
   containers:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t tripsphere-api:ci .
-      - run: docker build -t tripsphere-python:ci -f services/python/Dockerfile .
-      - run: docker build -t tripsphere-web:ci -f apps/web/Dockerfile .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/ci-compose-env.mjs
+      - run: docker compose -p tripsphere-ci build api python web migrate worker
+      - run: docker compose -p tripsphere-ci up -d postgres redis
+      - run: docker compose -p tripsphere-ci run --rm migrate
+      - run: docker compose -p tripsphere-ci run --rm migrate node services/api/configure-runtime.mjs
+      - run: docker compose -p tripsphere-ci run --rm migrate node services/api/demo.mjs
+      - run: docker compose -p tripsphere-ci up -d --no-build api python worker web
+      - run: node tests/compose-runtime.mjs
+      - if: failure()
+        run: docker compose -p tripsphere-ci logs --no-color --tail 100
+      - if: always()
+        run: docker compose -p tripsphere-ci stop

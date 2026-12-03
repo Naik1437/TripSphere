@@ -1,0 +1,2 @@
+# Vercel's Python service builds from the repository root.
+-r services/python/requirements.txt

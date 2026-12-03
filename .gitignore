@@ -22,3 +22,6 @@ test-results/
 playwright-report/
 apps/web/test-results/
 apps/web/playwright-report/
+.stripe-local/
+.vercel
+.env*

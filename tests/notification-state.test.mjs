@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {recordNotificationResult} from '../services/api/notification-state.mjs';
+test('notification update retains positional SQL parameters and separates values',async()=>{let actual;await recordNotificationResult({query:async(sql,values)=>{actual={sql,values};}},'outbox-id',{state:'MOCK_CAPTURED',provider_id:null});assert.equal(actual.sql,'UPDATE notifications SET state=$2,provider_id=$3 WHERE outbox_id=$1');assert.deepEqual(actual.values,['outbox-id','MOCK_CAPTURED',null]);});
